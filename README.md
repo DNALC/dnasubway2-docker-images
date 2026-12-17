@@ -106,14 +106,29 @@ To release 1.2.3, push the tag v1.2.3. Use a new tag for each release; do
 not move a published version tag. The latest tag is mutable, while the
 version-specific tags should be treated as immutable by downstream deployments.
 
+After all images are published, the `release-smoke-test` matrix runs on
+separate, fresh GitHub-hosted Ubuntu runners. Each job pulls the versioned and
+`latest` tags from GHCR, checks that they identify the same image, and reruns
+the application integration harness against the registry image using the
+documented non-root UID/GID and volume-mount runtime pattern. This checks the
+images actually available from GHCR rather than only the local build outputs.
+
 ## Continuous integration and security
 
 For each image variant, CI builds the image and runs the real application
 against small checked-in fixture data. The tests exercise FASTQ filtering,
 adapter trimming, sequence alignment, tree inference, local BLAST database
-creation/search, Medaka command availability, and the common JSON success/error
-contract. PHYLIP-specific unit tests also cover invalid alignment alphabets,
-empty alignments, and unmatched outgroups.
+creation/search, Medaka command availability/error handling, and the common
+JSON success/error contract. PHYLIP-specific unit tests also cover invalid
+alignment alphabets, empty alignments, and unmatched outgroups.
+
+The tag-release workflow then pulls every published GHCR image on a separate
+runner and repeats its application integration test. Standard GitHub-hosted
+runners do not provide an NVIDIA GPU, so this matrix checks the GPU image's
+CUDA-enabled PyTorch installation and wrapper contract, not actual GPU
+inference. The manually dispatched
+[GPU Runtime Validation workflow](.github/workflows/gpu-runtime-validation.yml)
+performs real Medaka consensus inference on a configured NVIDIA runner.
 
 CI scans built images for fixed critical/high vulnerabilities and generates a
 CycloneDX SBOM for each. Dependency/base-image updates are proposed through
