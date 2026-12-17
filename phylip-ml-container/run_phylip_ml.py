@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 
 TAXON_RE = re.compile(r"(?<![A-Za-z0-9_])seq_\d+(?![A-Za-z0-9_])")
-VALID_DNA = set("ACGTUNRYSWKMBDHVX?-.O")
+VALID_DNA = set("ACGTUNRYSWKMBDHVX?-O")
 
 
 def parse_fasta(path: Path) -> list[tuple[str, str]]:

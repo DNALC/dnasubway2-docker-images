@@ -56,6 +56,7 @@ Run from `blastn-container` (or adjust the host paths as needed):
 mkdir -p input output
 
 docker run --rm \
+  --user "$(id -u):$(id -g)" \
   -v "$PWD/input:/input:ro" \
   -v "$PWD/blastdb:/data/blastdb:ro" \
   -v "$PWD/output:/output" \
@@ -69,6 +70,7 @@ Use the viral database with `--clade v` instead:
 
 ```bash
 docker run --rm \
+  --user "$(id -u):$(id -g)" \
   -v "$PWD/input:/input:ro" \
   -v "$PWD/blastdb:/data/blastdb:ro" \
   -v "$PWD/output:/output" \
