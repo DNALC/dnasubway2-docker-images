@@ -11,9 +11,11 @@ USER $MAMBA_USER
 RUN micromamba install --yes --name base \
       --channel conda-forge \
       --channel bioconda \
-      pip \
+      pip=26.3.1 \
       phylip=3.697 \
-    && micromamba clean --all --yes
+      "setuptools=84.2.1" \
+    && micromamba clean --all --yes \
+    && micromamba run --name base python -c "import setuptools; assert setuptools.__version__ == '84.2.1'"
 
 WORKDIR /app
 COPY --chown=mambauser:mambauser run_phylip_ml.py /app/run_phylip_ml.py

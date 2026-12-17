@@ -16,12 +16,14 @@ RUN micromamba install --yes --name base \
         --channel conda-forge \
         --channel bioconda \
         "python=3.12" \
-        pip \
+        "pip=26.3.1" \
         samtools \
         minimap2 \
         htslib \
         bcftools \
-    && micromamba clean --all --yes
+      "setuptools=84.2.1" \
+    && micromamba clean --all --yes \
+    && micromamba run --name base python -c "import setuptools; assert setuptools.__version__ == '84.2.1'"
 
 ENV PATH="/opt/conda/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
@@ -32,7 +34,8 @@ ENV PATH="/opt/conda/bin:${PATH}" \
 # for machines that do not need CUDA inference.
 RUN micromamba run --name base python -m pip install --no-cache-dir \
         --extra-index-url https://download.pytorch.org/whl/cpu \
-        "medaka==${MEDAKA_VERSION}"
+        "medaka==${MEDAKA_VERSION}" \
+    && micromamba run --name base python -c "import setuptools; assert setuptools.__version__ == '84.2.1'"
 
 WORKDIR /app
 COPY --chown=$MAMBA_USER:$MAMBA_USER run_medaka.py /app/run_medaka.py

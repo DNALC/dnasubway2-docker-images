@@ -12,10 +12,12 @@ USER $MAMBA_USER
 RUN micromamba install --yes --name base \
       --channel conda-forge \
       --channel bioconda \
-      pip \
+      pip=26.3.1 \
       "muscle=3.8.1551" \
       "biopython=1.86" \
-    && micromamba clean --all --yes
+      "setuptools=84.2.1" \
+    && micromamba clean --all --yes \
+    && micromamba run --name base python -c "import setuptools; assert setuptools.__version__ == '84.2.1'"
 
 USER $MAMBA_USER
 WORKDIR /app

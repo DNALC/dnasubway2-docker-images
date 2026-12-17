@@ -17,10 +17,12 @@ LABEL org.opencontainers.image.title="blastn-job" \
 RUN micromamba install --yes --name base \
       --channel conda-forge \
       --channel bioconda \
-      pip \
+      pip=26.3.1 \
       blast=2.17.0 \
       python=3.12 \
-    && micromamba clean --all --yes
+      "setuptools=84.2.1" \
+    && micromamba clean --all --yes \
+    && micromamba run --name base python -c "import setuptools; assert setuptools.__version__ == '84.2.1'"
 
 WORKDIR /app
 
