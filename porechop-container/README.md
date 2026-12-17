@@ -24,6 +24,7 @@ from a project directory containing `input/`:
 mkdir -p output
 
 docker run --rm \
+  --user "$(id -u):$(id -g)" \
   -v "$PWD:/work" \
   porechop-job \
   --input /work/input/barcode01.fastq.gz \
@@ -39,14 +40,8 @@ The default output prefix is derived from the input filename. For
 
 To choose another prefix, add `--output-prefix sample01`.
 
-The host directory is made available through the `-v "$PWD:/work"` mount.
-
-To have output files owned by your host user rather than root, add this option
-to `docker run`:
-
-```bash
---user "$(id -u):$(id -g)"
-```
+The example runs under your host user's UID/GID so files written to the
+bind-mounted output directory are not owned by root.
 
 ## Status and logs
 

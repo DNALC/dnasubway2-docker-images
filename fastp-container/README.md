@@ -26,6 +26,7 @@ Mount the input and output directories into the container. For example:
 
 ```bash
 docker run --rm \
+  --user "$(id -u):$(id -g)" \
   -v "$PWD/data:/data" \
   fastp-job \
   --input /data/nanopore.fastq.gz \
@@ -69,7 +70,8 @@ You can override the output filename prefix with `--output-prefix`.
 
 ## Nanopore note
 
-This wrapper implements the requested `fastp` command-line parameters. Although the
-v1.4.0 README lists long-read support among its features, OpenGene also describes fastp
-as designed for short reads and recommends [fastplong](https://github.com/OpenGene/fastplong)
-for Nanopore and PacBio data. Evaluate that distinction for your production workflow.
+This repository intentionally retains `fastp` and its existing command-line
+contract; it is not being replaced by `fastplong`. OpenGene also maintains
+[fastplong](https://github.com/OpenGene/fastplong) as a separate long-read tool.
+Validate `fastp` output on representative Nanopore datasets before relying on it
+for production filtering.

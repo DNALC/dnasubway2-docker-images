@@ -1,0 +1,41 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /blastn-container
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /fastp-container
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /medaka-container
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /muscle-container
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /phylip-ml-container
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /phylip-nj-container
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /porechop-container
+    schedule:
+      interval: weekly

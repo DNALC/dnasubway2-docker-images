@@ -61,7 +61,7 @@ def parse_fasta(path: Path) -> list[tuple[str, str]]:
     if len(lengths) != 1:
         raise ValueError("Input FASTA must be a multiple sequence alignment: all sequences must have equal length")
 
-    allowed = set("ACGTUNRYSWKMBDHVX?-.")
+    allowed = set("ACGTUNRYSWKMBDHVX?-O")
     for header, sequence in records:
         invalid = sorted(set(sequence) - allowed)
         if invalid:
