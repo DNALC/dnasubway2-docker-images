@@ -1,5 +1,12 @@
 # CPU Medaka image. PyTorch is installed from its CPU-only wheel index.
-FROM mambaorg/micromamba:2.10.0-ubuntu24.04
+FROM mambaorg/micromamba:2.10.0-ubuntu24.04@sha256:c3897a06f87c1c13f038188b3665a8c4162da62eac5109ae6a939d1e290dcefa
+
+USER root
+RUN apt-get update \
+    && apt-get upgrade --yes \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+USER $MAMBA_USER
 
 ARG MEDAKA_VERSION=2.3.0
 

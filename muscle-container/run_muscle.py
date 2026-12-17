@@ -22,12 +22,16 @@ BASES_FOR_VARIATION = set("ACTGN")
 MAX_SEQUENCES_FOR_SIMILARITY = 50
 
 
-def error_payload(message: str) -> dict[str, Any]:
+def error_payload(message: str, error_type: str = "JobError") -> dict[str, Any]:
+    text = str(message)
     return {
+        "schema_version": "1.0",
+        "tool": "muscle",
         "status": "error",
-        "message": str(message),
-        "alignment_file": None,
-        "data": None,
+        "message": text,
+        "outputs": {},
+        "data": {},
+        "error": {"type": error_type, "message": text},
     }
 
 
@@ -317,22 +321,28 @@ def main() -> int:
         inputs = parse_inputs(args.file_specs)
         data, muscle_stderr = run_muscle(inputs, alignment_path)
         payload: dict[str, Any] = {
+            "schema_version": "1.0",
+            "tool": "muscle",
             "status": "success",
-            "message": "",
-            "alignment_file": str(alignment_path.resolve()),
+            "message": "Multiple sequence alignment completed.",
+            "outputs": {
+                "alignment_file": str(alignment_path.resolve()),
+                "results_file": str(results_path.resolve()),
+            },
             "data": data,
+            "error": None,
         }
         if muscle_stderr:
-            payload["muscle_stderr"] = muscle_stderr
+            payload["data"]["muscle_stderr"] = muscle_stderr
         try:
             write_json(payload, results_path)
         except OSError as exc:
-            payload = error_payload(f"Unable to write JSON results to {results_path}: {exc}")
-            print(json.dumps(payload, indent=2), file=sys.stderr)
+            payload = error_payload(f"Unable to write JSON results to {results_path}: {exc}", "OSError")
+            print(json.dumps(payload, indent=2), flush=True)
             return 1
         return 0
     except Exception as exc:  # Return a machine-readable failure for the calling service.
-        payload = error_payload(exc)
+        payload = error_payload(exc, type(exc).__name__)
         try:
             write_json(payload, results_path)
         except OSError as write_exc:

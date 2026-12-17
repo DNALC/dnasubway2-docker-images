@@ -434,32 +434,73 @@ def run_job(args: argparse.Namespace) -> dict[str, object]:
     }
 
 
+def make_result(
+    status: str,
+    message: str,
+    outputs: dict[str, object] | None = None,
+    data: dict[str, object] | None = None,
+    error_type: str | None = None,
+) -> dict[str, object]:
+    return {
+        "schema_version": "1.0",
+        "tool": "medaka",
+        "status": status,
+        "message": message,
+        "outputs": outputs or {},
+        "data": data or {},
+        "error": None if status == "success" else {
+            "type": error_type or "JobError",
+            "message": message,
+        },
+    }
+
+
 def main() -> int:
     args = parse_args()
     output_dir = Path(args.output_dir).expanduser().resolve()
     status_path = output_dir / "status.json"
 
     try:
-        result = run_job(args)
+        raw = run_job(args)
+        output_keys = {
+            "medaka_output_dir",
+            "medaka_consensus_fasta",
+            "medaka_headers_fasta",
+            "final_consensus_fasta",
+            "final_consensus_files_dir",
+            "final_consensus_fastas",
+        }
+        outputs = {key: raw[key] for key in output_keys if raw.get(key) is not None}
+        outputs["status_file"] = str(status_path)
+        data = {key: value for key, value in raw.items() if key not in output_keys | {"status"}}
+        result = make_result(
+            "success",
+            "Medaka consensus generation completed.",
+            outputs=outputs,
+            data=data,
+        )
         output_dir.mkdir(parents=True, exist_ok=True)
         status_path.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(result), flush=True)
         return 0
     except Exception as exc:  # Emit both a machine-readable status and stderr detail.
-        failure: dict[str, object] = {
-            "status": "failed",
-            "error": str(exc),
-            "error_type": type(exc).__name__,
-        }
+        message = str(exc)
+        result = make_result(
+            "error",
+            message,
+            outputs={"status_file": str(status_path)},
+            data={},
+            error_type=type(exc).__name__,
+        )
         try:
             output_dir.mkdir(parents=True, exist_ok=True)
             status_path.write_text(
-                json.dumps(failure, indent=2) + "\n", encoding="utf-8"
+                json.dumps(result, indent=2) + "\n", encoding="utf-8"
             )
         except OSError:
             pass
         print(f"Medaka job failed: {exc}", file=sys.stderr, flush=True)
-        print(json.dumps(failure), flush=True)
+        print(json.dumps(result), flush=True)
         return 1
 
 

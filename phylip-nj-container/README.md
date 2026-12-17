@@ -49,13 +49,19 @@ For `--sample-name horsefly`:
 - `horsefly.nwk`: Newick consensus tree with original FASTA headers restored.
 - `horsefly.json`: status, Newick text, sequence/alignment metadata, bootstrap settings, and outgroup selection.
 
-The wrapper also prints a JSON status/result object to stdout. Exit status is `0` on success and nonzero on failure.
+The wrapper prints the common JSON result envelope to stdout and writes the same
+envelope to the `.json` output. It contains `schema_version`, `tool`, `status`,
+`message`, `outputs`, `data`, and `error`. Exit status is `0` on success and
+nonzero on failure.
 
 ## Outgroup resolution
 
 Generated PHYLIP taxon labels (`seq_001`, `seq_002`, ...) avoid PHYLIP's ten-character name limitation. The wrapper determines the outgroup's ordinal position using the tip order in the first NEIGHBOR Newick tree, then supplies that index to CONSENSE. This follows the supplied `find_outgroup_index` intent without relying on matching every occurrence of the letter `s` in the tree text.
 
-If `--outgroup` does not match a full FASTA header or first-token ID, the wrapper retains the supplied pseudocode's fallback to taxon 1 and records `outgroup_fallback_to_first_taxon: true` in JSON. Check this field carefully: an unintended fallback can root the tree on the wrong sequence.
+If `--outgroup` does not match a full FASTA header or first-token ID, the wrapper
+returns a JSON error and exits nonzero. It no longer silently falls back to
+taxon 1, since doing so can produce a plausible-looking tree with an unintended
+root. Empty alignments are rejected before PHYLIP starts.
 
 ## Notes
 

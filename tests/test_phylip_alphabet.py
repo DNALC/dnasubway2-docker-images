@@ -37,6 +37,13 @@ class PhylipDnaAlphabetTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "unsupported"):
                     self.parse_text(wrapper, alignment)
 
+    def test_empty_alignment_is_rejected(self):
+        alignment = ">one\n\n>two\n\n>three\n\n"
+        for wrapper in WRAPPERS:
+            with self.subTest(wrapper=wrapper.__name__):
+                with self.assertRaisesRegex(ValueError, "Empty|no nucleotide"):
+                    self.parse_text(wrapper, alignment)
+
     def test_iupac_and_gap_symbols_are_accepted(self):
         alignment = (
             ">one\nACGTUNRYSWKMBDHVX?-O\n"
@@ -47,6 +54,22 @@ class PhylipDnaAlphabetTests(unittest.TestCase):
             with self.subTest(wrapper=wrapper.__name__):
                 records = self.parse_text(wrapper, alignment)
                 self.assertEqual(len(records), 3)
+
+    def test_unmatched_outgroup_is_rejected_instead_of_defaulting_to_first(self):
+        alignment = ">outgroup\nACGT\n>second\nACGA\n>third\nACGG\n"
+        for wrapper in WRAPPERS:
+            with self.subTest(wrapper=wrapper.__name__):
+                records = self.parse_text(wrapper, alignment)
+                if wrapper is WRAPPERS[0]:
+                    with self.assertRaisesRegex(ValueError, "does not match"):
+                        wrapper.resolve_outgroup("not-a-taxon", records)
+                else:
+                    with tempfile.TemporaryDirectory() as temporary:
+                        labels = wrapper.write_phylip_interleaved(
+                            records, Path(temporary) / "infile"
+                        )
+                        with self.assertRaisesRegex(ValueError, "does not match"):
+                            wrapper.resolve_outgroup("not-a-taxon", records, labels)
 
 
 if __name__ == "__main__":

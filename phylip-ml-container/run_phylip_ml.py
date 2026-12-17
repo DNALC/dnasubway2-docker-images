@@ -119,8 +119,8 @@ def write_phylip_interleaved(
 def resolve_outgroup(
     requested_name: str,
     records: list[tuple[str, str]],
-) -> tuple[int, str, bool]:
-    """Return 1-based sequence index, resolved original header, fallback flag."""
+) -> tuple[int, str]:
+    """Return the 1-based sequence index and resolved original FASTA header."""
     requested = requested_name.strip()
     if requested.startswith(">"):
         requested = requested[1:].strip()
@@ -128,11 +128,12 @@ def resolve_outgroup(
     for index, (header, _sequence) in enumerate(records, start=1):
         first_token = header.split()[0]
         if requested == header or requested == first_token:
-            return index, header, False
+            return index, header
 
-    # Preserve the supplied pseudocode's fallback to the first sequence,
-    # but report that fallback explicitly in the output metadata.
-    return 1, records[0][0], True
+    raise ValueError(
+        f"Outgroup {requested_name!r} does not match any full FASTA header "
+        "or first-token sequence ID. Refusing to infer a tree with an unintended root."
+    )
 
 
 def quote_newick_label(label: str) -> str:
@@ -221,9 +222,7 @@ def execute_pipeline(
     if temp_dir is not None:
         temp_dir.mkdir(parents=True, exist_ok=True)
 
-    outgroup_index, resolved_outgroup, outgroup_fallback = resolve_outgroup(
-        outgroup, records
-    )
+    outgroup_index, resolved_outgroup = resolve_outgroup(outgroup, records)
 
     with tempfile.TemporaryDirectory(prefix="phylip-ml-", dir=temp_dir) as temporary:
         work = Path(temporary)
@@ -239,19 +238,22 @@ def execute_pipeline(
 
     tree_path.write_text(restored_tree + "\n", encoding="utf-8")
     payload = {
+        "schema_version": "1.0",
+        "tool": "phylip-ml",
         "status": "success",
-        "message": "",
-        "tree": restored_tree,
-        "tree_file": str(tree_path),
-        "json_file": str(json_path),
-        "sequence_count": len(records),
-        "alignment_length": len(records[0][1]),
-        "outgroup_requested": outgroup,
-        "outgroup_used": resolved_outgroup,
-        "outgroup_taxon_index": outgroup_index,
-        "outgroup_fallback_to_first_taxon": outgroup_fallback,
-        "method": "PHYLIP DNAML maximum likelihood",
-        "phylip_version": "3.697",
+        "message": "Maximum-likelihood tree inference completed.",
+        "outputs": {"tree_file": str(tree_path), "json_file": str(json_path)},
+        "data": {
+            "tree": restored_tree,
+            "sequence_count": len(records),
+            "alignment_length": len(records[0][1]),
+            "outgroup_requested": outgroup,
+            "outgroup_used": resolved_outgroup,
+            "outgroup_taxon_index": outgroup_index,
+            "method": "PHYLIP DNAML maximum likelihood",
+            "phylip_version": "3.697",
+        },
+        "error": None,
     }
     json_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return payload
@@ -301,14 +303,21 @@ def main() -> int:
         print(json.dumps(result, ensure_ascii=False))
         return 0
     except subprocess.TimeoutExpired as exc:
+        message = f"DNAML exceeded the configured timeout of {exc.timeout} seconds"
         payload = {
-            "status": "error",
-            "message": f"DNAML exceeded the configured timeout of {exc.timeout} seconds",
+            "schema_version": "1.0", "tool": "phylip-ml", "status": "error",
+            "message": message, "outputs": {}, "data": {},
+            "error": {"type": "TimeoutExpired", "message": message},
         }
         print(json.dumps(payload, ensure_ascii=False))
         return 1
     except Exception as exc:  # Machine-readable status for a calling job service.
-        payload = {"status": "error", "message": str(exc)}
+        message = str(exc)
+        payload = {
+            "schema_version": "1.0", "tool": "phylip-ml", "status": "error",
+            "message": message, "outputs": {}, "data": {},
+            "error": {"type": type(exc).__name__, "message": message},
+        }
         print(json.dumps(payload, ensure_ascii=False))
         return 1
 

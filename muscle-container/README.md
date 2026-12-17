@@ -51,29 +51,28 @@ The second file is reverse-complemented before alignment. `R` is case-insensitiv
 
 By default, the container writes:
 
-```text
+~~~text
 output/
 ├── alignment.fasta
 └── results.json
-```
+~~~
 
-You can override the paths with `--alignment-file` and `--results-file`.
+The result JSON and stdout use the repository-wide envelope:
+schema_version "1.0", tool "muscle", status ("success" or "error"), message,
+outputs, data, and error. The outputs object contains alignment_file and
+results_file paths. The data object contains:
 
-The JSON object contains:
+- consensus — majority consensus, including columns that are gaps in every record;
+- conservations — per-column conservation percentages;
+- variations — distinct non-consensus A/C/G/T bases per column;
+- sequences — per-record variation strings, with N and alignment gaps retained;
+- similarity — pairwise trimmed similarity matrix when there are at most 50 aligned sequences;
+- sequence_count and alignment_length.
 
-- `status` and `message`;
-- `alignment_file`;
-- `data.consensus` — majority consensus, including columns that are gaps in every record;
-- `data.conservations` — per-column conservation percentages;
-- `data.variations` — distinct non-consensus A/C/G/T bases per column;
-- `data.sequences` — per-record variation strings, with `N` and alignment gaps retained;
-- `data.similarity` — pairwise trimmed similarity matrix when there are at most 50 aligned sequences;
-- `data.sequence_count` and `data.alignment_length`.
-
-For more than 50 records, `data.similarity` is an empty object to avoid the quadratic pairwise calculation, matching the supplied algorithm's threshold.
-
-The program prints the JSON payload to standard output and writes the same payload to `results.json`. A successful run exits `0`; invalid input, MUSCLE failure, or output-write failure exits nonzero and returns an error payload where possible.
-
+For more than 50 records, data.similarity is an empty object to avoid the
+quadratic pairwise calculation, matching the supplied algorithm's threshold.
+A success result has error=null. A failure result has status=error and an
+error object containing type and message. The process exits nonzero on failure.
 ## Host file permissions
 
 The examples use `--user "$(id -u):$(id -g)"` so files written to the bind-mounted output directory are owned by your host user. Create the output directory before running:

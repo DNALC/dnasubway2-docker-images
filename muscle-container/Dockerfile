@@ -1,14 +1,23 @@
-FROM mambaorg/micromamba:2.3.2
+FROM mambaorg/micromamba:2.3.2-ubuntu22.04@sha256:0e87302b8b802b595c947f408e02c436c1d49aa582132ddaa4cd5e1c991a4871
+
+USER root
+RUN apt-get update \
+    && apt-get upgrade --yes \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+USER $MAMBA_USER
 
 # MUSCLE 3 provides the classic -in/-out command-line interface used by this
 # workflow. The Bioconda package installs the executable as `muscle`.
 RUN micromamba install --yes --name base \
       --channel conda-forge \
       --channel bioconda \
+      pip \
       "muscle=3.8.1551" \
       "biopython=1.86" \
     && micromamba clean --all --yes
 
+USER $MAMBA_USER
 WORKDIR /app
 COPY --chown=$MAMBA_USER:$MAMBA_USER run_muscle.py /app/run_muscle.py
 

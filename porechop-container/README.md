@@ -45,18 +45,23 @@ bind-mounted output directory are not owned by root.
 
 ## Status and logs
 
-The entrypoint prints a JSON status record to stdout. The container exits with
-code `0` on success and a non-zero code on failure. Use the container exit code
-as the authoritative job status.
+The entrypoint prints one JSON result envelope to stdout and writes the same
+envelope to output/status.json. The common envelope contains schema_version
+"1.0", tool "porechop", status ("success" or "error"), message, outputs, data,
+and error. The outputs object lists the chopped FASTQ, plain-text log, HTML
+log, and status file. The data object includes the process exit code. error is
+null on success and otherwise contains type and message.
 
-Both the plain-text `.log` and converted `.html` log are retained because both
+The container exits with code 0 on success and a non-zero code on failure. Use
+the container exit code as the authoritative job status.
+
+Both the plain-text .log and converted .html log are retained because both
 are requested outputs. The wrapper captures Porechop's stdout and stderr in the
-same log and then converts that content with `ansi2html`.
-
+same log and then converts that content with ansi2html.
 ## Porechop maintenance note
 
-The original Porechop project states that it has been unsupported since October
-2018. This container packages the Debian-packaged Porechop `0.2.4`; pinning the
+**The original Porechop project states that it has been unsupported since October
+2018.** This container packages the Debian-packaged Porechop `0.2.4`; pinning the
 Debian package version makes the tool version explicit, but does not change the
 upstream maintenance status. Test its behavior against your current Nanopore
 library preparation before relying on it in a production workflow.

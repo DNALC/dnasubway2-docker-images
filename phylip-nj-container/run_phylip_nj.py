@@ -60,6 +60,8 @@ def parse_fasta(path: Path) -> list[tuple[str, str]]:
     lengths = {len(sequence) for _, sequence in records}
     if len(lengths) != 1:
         raise ValueError("Input FASTA must be a multiple sequence alignment: all sequences must have equal length")
+    if not records[0][1]:
+        raise ValueError("The alignment contains no nucleotide sites")
 
     allowed = set("ACGTUNRYSWKMBDHVX?-O")
     for header, sequence in records:
@@ -103,11 +105,10 @@ def write_phylip_interleaved(records: list[tuple[str, str]], output_path: Path) 
     return mapping
 
 
-def resolve_outgroup(outgroup_name: str, records: list[tuple[str, str]], mapping: dict[str, str]) -> tuple[str, bool]:
+def resolve_outgroup(outgroup_name: str, records: list[tuple[str, str]], mapping: dict[str, str]) -> str:
     """Resolve an outgroup by full FASTA description or first-token ID.
 
-    If no match is found, retain the legacy pseudocode behavior of choosing
-    taxon 1, and report that fallback in the result metadata.
+    A mismatch is an input error rather than a silent change in the inferred root.
     """
     requested = outgroup_name.strip()
     if requested.startswith(">"):
@@ -116,9 +117,12 @@ def resolve_outgroup(outgroup_name: str, records: list[tuple[str, str]], mapping
     for header, _sequence in records:
         first_token = header.split()[0]
         if requested == header or requested == first_token:
-            return mapping[header], False
+            return mapping[header]
 
-    return mapping[records[0][0]], True
+    raise ValueError(
+        f"Outgroup {outgroup_name!r} does not match any full FASTA header "
+        "or first-token sequence ID. Refusing to infer a tree with an unintended root."
+    )
 
 
 def run_phylip(program: str, control: str, cwd: Path, expected_outputs: Iterable[Path]) -> tuple[str, str]:
@@ -189,7 +193,11 @@ def execute_pipeline(
         work = Path(temp_dir)
         infile = work / "infile"
         mapping = write_phylip_interleaved(records, infile)
-        generated_outgroup, outgroup_fallback = resolve_outgroup(outgroup, records, mapping)
+        generated_outgroup = resolve_outgroup(outgroup, records, mapping)
+        resolved_outgroup = next(
+            header for header, _sequence in records
+            if mapping[header] == generated_outgroup
+        )
 
         # SEQBOOT: bootstrap is the default; set the seed explicitly. 100 is
         # the requested replicate count and a deterministic seed.
@@ -229,12 +237,10 @@ def execute_pipeline(
         if not taxa_order:
             raise RuntimeError("NEIGHBOR produced a tree file but no generated taxon labels could be read")
         if generated_outgroup not in taxa_order:
-            # Legacy behavior chooses taxon 1 when the supplied name does not
-            # map to a taxon; do not accidentally pass a non-existent index.
-            outgroup_index = 1
-            outgroup_fallback = True
-        else:
-            outgroup_index = taxa_order.index(generated_outgroup) + 1
+            raise RuntimeError(
+                f"Resolved outgroup {generated_outgroup!r} is absent from the NEIGHBOR tree."
+            )
+        outgroup_index = taxa_order.index(generated_outgroup) + 1
 
         # CONSENSE defaults to extended majority-rule consensus. O prompts
         # immediately for the taxon number to use as outgroup root.
@@ -254,20 +260,23 @@ def execute_pipeline(
 
     tree_path.write_text(restored_tree + "\n", encoding="utf-8")
     payload = {
+        "schema_version": "1.0",
+        "tool": "phylip-nj",
         "status": "success",
-        "message": "",
-        "tree": restored_tree,
-        "tree_file": str(tree_path),
-        "sequence_count": len(records),
-        "alignment_length": len(records[0][1]),
-        "bootstrap_replicates": replicates,
-        "random_seed": seed,
-        "outgroup_requested": outgroup,
-        "outgroup_used": records[0][0] if outgroup_fallback else outgroup,
-        "outgroup_taxon_index": outgroup_index,
-        "outgroup_fallback_to_first_taxon": outgroup_fallback,
+        "message": "Bootstrap Neighbor-Joining tree inference completed.",
+        "outputs": {"tree_file": str(tree_path), "json_file": str(json_path)},
+        "data": {
+            "tree": restored_tree,
+            "sequence_count": len(records),
+            "alignment_length": len(records[0][1]),
+            "bootstrap_replicates": replicates,
+            "random_seed": seed,
+            "outgroup_requested": outgroup,
+            "outgroup_used": resolved_outgroup,
+            "outgroup_taxon_index": outgroup_index,
+        },
+        "error": None,
     }
-    payload["json_file"] = str(json_path)
     json_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return payload
 
@@ -302,7 +311,12 @@ def main() -> int:
         print(json.dumps(result, ensure_ascii=False))
         return 0
     except Exception as exc:  # report machine-readable errors to calling job service
-        payload = {"status": "error", "message": str(exc)}
+        message = str(exc)
+        payload = {
+            "schema_version": "1.0", "tool": "phylip-nj", "status": "error",
+            "message": message, "outputs": {}, "data": {},
+            "error": {"type": type(exc).__name__, "message": message},
+        }
         print(json.dumps(payload, ensure_ascii=False), file=sys.stdout)
         return 1
 

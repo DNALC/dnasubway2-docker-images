@@ -56,18 +56,22 @@ handling is used.
 
 ## Outputs and status
 
-For input `nanopore.fastq.gz`, the output directory receives:
+For input nanopore.fastq.gz, the output directory receives:
 
-- `nanopore.filtered.fastq.gz`
-- `nanopore.fastp.json`
-- `nanopore.fastp.html`
+- nanopore.filtered.fastq.gz
+- nanopore.fastp.json
+- nanopore.fastp.html
+- status.json
 
-The process prints a JSON status record to stdout. A successful run exits with code `0`;
-a fastp failure exits with a non-zero code. The container exit code should be used as the
-workflow's authoritative job status.
+The wrapper prints one JSON result envelope to stdout and writes the same
+envelope to status.json. The envelope has schema_version "1.0", tool "fastp",
+status ("success" or "error"), message, outputs, data, and error. The outputs
+object contains the filtered FASTQ, fastp JSON/HTML reports, and status-file
+paths. The data object includes the process exit code. error is null on success
+and otherwise contains type and message. The container exit code remains the
+authoritative job status.
 
-You can override the output filename prefix with `--output-prefix`.
-
+You can override the output filename prefix with --output-prefix.
 ## Nanopore note
 
 This repository intentionally retains `fastp` and its existing command-line
