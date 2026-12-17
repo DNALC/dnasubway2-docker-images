@@ -1,0 +1,66 @@
+name: GPU Runtime Validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: "Published GHCR tag (for example 0.1.0 or latest)"
+        required: true
+        type: string
+        default: latest
+      runner_label:
+        description: "Runner name/label with an NVIDIA GPU and Docker NVIDIA Container Toolkit"
+        required: true
+        type: string
+        default: nvidia-gpu
+
+concurrency:
+  group: gpu-runtime-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  medaka-gpu-inference:
+    name: Run Medaka inference on NVIDIA GPU
+    runs-on: ${{ inputs.runner_label }}
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Validate tag and pull published GPU image
+        id: image
+        env:
+          IMAGE_TAG: ${{ inputs.image_tag }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${IMAGE_TAG#v}"
+          if [[ ! "$version" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
+            echo "Invalid container image tag: $IMAGE_TAG" >&2
+            exit 1
+          fi
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          image="ghcr.io/${owner}/dnasubway2-medaka-gpu:${version}"
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io \
+            --username "$REGISTRY_USER" --password-stdin
+          docker pull "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      - name: Confirm NVIDIA runtime is available
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          nvidia-smi
+          docker run --rm --gpus all --entrypoint python "$IMAGE" -c \
+            'import torch; assert torch.version.cuda is not None; assert torch.cuda.is_available(); print(torch.cuda.get_device_name(0))'
+
+      - name: Run real Medaka GPU consensus inference
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: python tests/integration/run_medaka_gpu_inference.py "$IMAGE"

@@ -183,3 +183,20 @@ docker run --rm --entrypoint medaka medaka-job --version
 # GPU image
 docker run --rm --entrypoint medaka medaka-job-gpu --version
 ```
+
+## Automated GPU inference validation
+
+The **GPU Runtime Validation** GitHub Actions workflow can be run manually against
+a published GPU image tag. It requires a runner with an NVIDIA GPU, a working
+NVIDIA driver, Docker, and the NVIDIA Container Toolkit configured for
+`docker run --gpus all`. Supply the runner's configured name/label and the
+image tag (for example, `0.1.0`).
+
+The workflow pulls the published image and runs this wrapper end to end on
+Medaka's small reference-polishing test dataset. The input files are fetched
+from the Medaka 2.3.0 source commit pinned in the test script and checked
+against their Git blob object IDs before use. The test requires Medaka's
+inference log to report `Model device: cuda`, checks the JSON result contract,
+and verifies that the final consensus FASTA was written. A normal
+`ubuntu-latest` runner cannot perform this check because it has no NVIDIA GPU.
+
