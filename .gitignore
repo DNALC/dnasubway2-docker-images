@@ -1,0 +1,7 @@
+blastdb
+__pycache__/
+*.py[cod]
+*.zip
+input/
+output/
+work/

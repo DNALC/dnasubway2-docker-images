@@ -1,0 +1,41 @@
+# CUDA-enabled Medaka image for NVIDIA GPUs.
+# PyTorch 2.9.1 has official CUDA 12.8 wheels; Medaka 2.3.0 requires PyTorch 2.9.x.
+FROM nvidia/cuda:12.8.1-cudnn-runtime-ubuntu24.04
+
+ARG MEDAKA_VERSION=2.3.0
+ARG PYTORCH_VERSION=2.9.1
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    HOME=/tmp \
+    MPLCONFIGDIR=/tmp/matplotlib
+
+# Medaka's pip installation expects these external command-line tools.
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends \
+        ca-certificates \
+        python3.12 \
+        python3.12-venv \
+        python3.12-dev \
+        build-essential \
+        samtools \
+        minimap2 \
+        tabix \
+        bcftools \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python3.12 -m venv /opt/medaka \
+    && /opt/medaka/bin/python -m pip install --no-cache-dir --upgrade pip setuptools wheel \
+    && /opt/medaka/bin/python -m pip install --no-cache-dir \
+        "torch==${PYTORCH_VERSION}" \
+        --index-url https://download.pytorch.org/whl/cu128 \
+    && /opt/medaka/bin/python -m pip install --no-cache-dir \
+        "medaka==${MEDAKA_VERSION}"
+
+ENV PATH="/opt/medaka/bin:${PATH}"
+
+WORKDIR /app
+COPY run_medaka.py /app/run_medaka.py
+
+# Execute through Python so the script does not need chmod at build time.
+ENTRYPOINT ["python", "/app/run_medaka.py"]
