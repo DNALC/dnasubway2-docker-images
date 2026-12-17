@@ -1,0 +1,22 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://github.com/DNALC/dnasubway2-docker-images/blob/main/security/vex/pip-vendored-setuptools.openvex.json",
+  "author": "DNALC DNA Subway 2 container maintainers",
+  "timestamp": "2026-12-17T19:46:56.865Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2025-47273"
+      },
+      "products": [
+        {
+          "@id": "pkg:pypi/setuptools@70.3.0"
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "In these container images, this exact PURL is present only in pip 26.3.1's embedded CycloneDX inventory for its vendored dependency set. pip's vendoring policy strips the setuptools package and retains only pip._vendor.pkg_resources; the vendored source does not include setuptools.package_index or PackageIndex.download, the vulnerable implementation for CVE-2025-47273. The pip maintainers have confirmed that this CVE is not relevant to pip (https://github.com/pypa/pip/issues/14031). The full standalone setuptools package in the container is pinned to 84.2.1, and each Conda-based image asserts this version at build time. This VEX is limited to setuptools 70.3.0 and CVE-2025-47273; it does not exempt other setuptools versions or vulnerabilities."
+    }
+  ]
+}

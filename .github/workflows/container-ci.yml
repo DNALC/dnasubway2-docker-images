@@ -26,6 +26,19 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Validate scoped Trivy VEX
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          vex = json.loads(Path("security/vex/pip-vendored-setuptools.openvex.json").read_text())
+          statement = vex["statements"][0]
+          assert statement["vulnerability"]["name"] == "CVE-2025-47273"
+          assert statement["status"] == "not_affected"
+          assert statement["justification"] == "vulnerable_code_not_present"
+          assert statement["products"] == [{"@id": "pkg:pypi/setuptools@70.3.0"}]
+          PY
       - name: Compile all wrappers and integration harness
         run: |
           python -m compileall -q \
@@ -95,6 +108,8 @@ jobs:
       - name: Scan image for critical and high vulnerabilities
         id: vulnerability-scan
         uses: aquasecurity/trivy-action@v0.36.0
+        env:
+          TRIVY_VEX: security/vex/pip-vendored-setuptools.openvex.json
         with:
           scan-type: image
           image-ref: ${{ matrix.image }}
@@ -107,6 +122,8 @@ jobs:
       - name: Capture detailed Trivy report
         if: always() && steps.build-image.outcome == 'success'
         uses: aquasecurity/trivy-action@v0.36.0
+        env:
+          TRIVY_VEX: security/vex/pip-vendored-setuptools.openvex.json
         with:
           scan-type: image
           image-ref: ${{ matrix.image }}

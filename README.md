@@ -120,6 +120,21 @@ CycloneDX SBOM for each. Dependency/base-image updates are proposed through
 Dependabot. Base images are pinned by digest as well as tag; application versions
 are pinned in their Dockerfiles.
 
+### Trivy VEX exception
+
+The CI image scan supplies the local OpenVEX statement at
+`security/vex/pip-vendored-setuptools.openvex.json`. It applies only to the
+exact PURL `pkg:pypi/setuptools@70.3.0` and CVE-2025-47273. In these images,
+that PURL appears only in pip 26.3.1's embedded CycloneDX inventory: pip's
+vendoring policy strips the setuptools package and retains only
+`pkg_resources`, so the vendored source does not contain the vulnerable
+`setuptools.package_index.PackageIndex.download` implementation. The pip
+maintainers have confirmed that this CVE is not relevant to pip
+([pip issue #14031](https://github.com/pypa/pip/issues/14031)). Each Conda-based
+image pins the full standalone setuptools package to 84.2.1 and asserts that
+version at build time. Re-review this VEX if the pip version or vendoring
+policy changes.
+
 This is not a claim of bit-for-bit reproducibility. OS package repositories and
 transitive Conda/pip dependencies are still resolved during builds; complete
 lockfiles for every platform and transitive dependency have not yet been
