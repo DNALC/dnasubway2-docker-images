@@ -4,8 +4,13 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: ["**"]
+    tags: ["v*"]
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -21,17 +26,17 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile all wrappers
+      - name: Compile all wrappers and integration harness
         run: |
           python -m compileall -q \
             blastn-container fastp-container medaka-container \
             muscle-container phylip-ml-container phylip-nj-container \
-            porechop-container
-      - name: Test PHYLIP DNA alphabet validation
+            porechop-container tests
+      - name: Test PHYLIP validation
         run: python -m unittest discover -s tests -v
 
   container-build:
-    name: Build and smoke test ${{ matrix.name }}
+    name: Build, integrate, and scan ${{ matrix.name }}
     needs: python-checks
     runs-on: ubuntu-latest
     strategy:
@@ -76,6 +81,7 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
       - name: Build image
+        id: build-image
         uses: docker/build-push-action@v6
         with:
           context: ./${{ matrix.directory }}
@@ -84,7 +90,123 @@ jobs:
           load: true
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
-      - name: Smoke-test wrapper entrypoint
-        env:
-          IMAGE: ${{ matrix.image }}
-        run: docker run --rm "$IMAGE" --help
+      - name: Run tool-level integration test
+        run: python tests/integration/run_container_tests.py "${{ matrix.name }}" "${{ matrix.image }}"
+      - name: Scan image for critical and high vulnerabilities
+        id: vulnerability-scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ matrix.image }}
+          version: v0.77.0
+          format: table
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Capture detailed Trivy report
+        if: always() && steps.build-image.outcome == 'success'
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ matrix.image }}
+          version: v0.77.0
+          format: json
+          output: trivy-report.json
+          list-all-pkgs: true
+          exit-code: "0"
+      - name: Upload Trivy report
+        if: always() && steps.build-image.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-report-${{ matrix.name }}
+          path: trivy-report.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Generate CycloneDX SBOM
+        if: always() && steps.build-image.outcome == 'success'
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ matrix.image }}
+          version: v0.77.0
+          format: cyclonedx
+          output: sbom.cdx.json
+          exit-code: "0"
+      - name: Upload image SBOM
+        if: always() && steps.build-image.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-${{ matrix.name }}
+          path: sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 90
+
+  publish:
+    name: Publish ${{ matrix.package }} to GHCR
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: container-build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - package: blastn
+            directory: blastn-container
+            dockerfile: Dockerfile
+          - package: fastp
+            directory: fastp-container
+            dockerfile: Dockerfile
+          - package: medaka-cpu
+            directory: medaka-container
+            dockerfile: Dockerfile
+          - package: medaka-gpu
+            directory: medaka-container
+            dockerfile: Dockerfile.gpu
+          - package: muscle
+            directory: muscle-container
+            dockerfile: Dockerfile
+          - package: phylip-ml
+            directory: phylip-ml-container
+            dockerfile: Dockerfile
+          - package: phylip-nj
+            directory: phylip-nj-container
+            dockerfile: Dockerfile
+          - package: porechop
+            directory: porechop-container
+            dockerfile: Dockerfile
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Calculate image tags
+        id: image-tags
+        shell: bash
+        run: |
+          owner="$(printf '%s' "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          version="${GITHUB_REF_NAME#v}"
+          image="ghcr.io/${owner}/dnasubway2-${{ matrix.package }}"
+          echo "tags=${image}:${version},${image}:latest" >> "$GITHUB_OUTPUT"
+      - name: Build and publish image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.directory }}
+          file: ./${{ matrix.directory }}/${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.image-tags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.version=${{ github.ref_name }}
+            org.opencontainers.image.description=DNA Subway 2 ${{ matrix.package }} bioinformatics container
+          provenance: true
+          sbom: true
