@@ -120,6 +120,7 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
       - name: Capture detailed Trivy report
+        id: detailed-trivy-report
         if: always() && steps.build-image.outcome == 'success'
         uses: aquasecurity/trivy-action@v0.36.0
         env:
@@ -131,9 +132,11 @@ jobs:
           format: json
           output: trivy-report.json
           list-all-pkgs: true
+          scanners: vuln
+          timeout: 15m
           exit-code: "0"
       - name: Upload Trivy report
-        if: always() && steps.build-image.outcome == 'success'
+        if: always() && steps.build-image.outcome == 'success' && steps.detailed-trivy-report.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: trivy-report-${{ matrix.name }}
