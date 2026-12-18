@@ -2,11 +2,16 @@
 set -Eeuo pipefail
 
 readonly GIST_URL="https://gist.github.com/danielhjacobs/c861db5706ac047590135ff18cbb855d"
-readonly BLASTDB_DIR_INPUT="${BLASTDB_DIR:-/data/webmaster/blastdb}"
+readonly BLASTDB_DIR_INPUT="${BLASTDB_DIR:-}"
 readonly DB_VERSION="${DB_VERSION:-$(date -u +%Y%m)}"
 readonly DB_PREFIX="${DB_PREFIX:-phydb${DB_VERSION}_physical}"
 readonly GIST_REF="${GIST_REF:-}"
 readonly KEEP_ARCHIVES="${KEEP_ARCHIVES:-0}"
+
+if [[ -z "${BLASTDB_DIR_INPUT}" ]]; then
+    printf 'Set BLASTDB_DIR explicitly; use a staging directory for the initial build.\n' >&2
+    exit 2
+fi
 
 if [[ ! "${DB_VERSION}" =~ ^[0-9]{6}$ ]]; then
     printf 'DB_VERSION must be a UTC YYYYMM value; got: %s\n' "${DB_VERSION}" >&2
@@ -76,7 +81,7 @@ if [[ ! -s "${GIST_DIR}/edirect.sh" ]]; then
 fi
 
 (
-    cd -- "${GIST_DIR}"
+    cd -- "${GIST_DIR}" || exit 1
     chmod +x edirect.sh
     ./edirect.sh
 )
@@ -106,14 +111,10 @@ printf '%s\n' "${GIST_COMMIT}" > "${GIST_COMMIT_FILE}"
 shopt -s nullglob
 archives_before=( "${BLASTDB_DIR}"/core_nt.*.tar.gz )
 shopt -u nullglob
-declare -A preexisting_archives=()
-for archive in "${archives_before[@]}"; do
-    preexisting_archives["${archive##*/}"]=1
-done
 
 # NCBI's updater checks its metadata and downloads the required core_nt volumes.
 (
-    cd -- "${BLASTDB_DIR}"
+    cd -- "${BLASTDB_DIR}" || exit 1
     update_blastdb.pl --blastdb_version 5 core_nt
 )
 
@@ -125,7 +126,14 @@ new_archive_names=()
 for archive in "${archives[@]}"; do
     archive_name="${archive##*/}"
     archive_names+=( "${archive_name}" )
-    if [[ -z "${preexisting_archives[${archive_name}]+present}" ]]; then
+    archive_existed_before=0
+    for old_archive in "${archives_before[@]}"; do
+        if [[ "${old_archive##*/}" == "${archive_name}" ]]; then
+            archive_existed_before=1
+            break
+        fi
+    done
+    if (( archive_existed_before == 0 )); then
         new_archive_names+=( "${archive_name}" )
     fi
 done
@@ -133,7 +141,7 @@ done
 # Save archive hashes before extraction or optional cleanup. An empty file means
 # the updater had no compressed archives available in this invocation.
 (
-    cd -- "${BLASTDB_DIR}"
+    cd -- "${BLASTDB_DIR}" || exit 1
     if (( ${#archive_names[@]} > 0 )); then
         sha256sum -- "${archive_names[@]}" > "${ARCHIVE_CHECKSUM_FILE}"
     else
@@ -150,7 +158,7 @@ done
 blastdbcmd -db core_nt -info > "${CORE_INFO_FILE}"
 
 (
-    cd -- "${BLASTDB_DIR}"
+    cd -- "${BLASTDB_DIR}" || exit 1
     blastdb_aliastool \
         -db core_nt \
         -seqidlist "${SEQID_LIST}" \
@@ -164,7 +172,7 @@ blastdbcmd -db "${DB_PREFIX}" -info > "${ALIAS_INFO_FILE}"
 blastdbcmd -version > "${BLAST_VERSION_FILE}"
 
 (
-    cd -- "${BLASTDB_DIR}"
+    cd -- "${BLASTDB_DIR}" || exit 1
     sha256sum -- "${ACCESSION_LIST##*/}" "${SEQID_LIST##*/}" > "${INPUT_CHECKSUM_FILE}"
 )
 

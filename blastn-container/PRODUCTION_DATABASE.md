@@ -25,7 +25,7 @@ Review the Gist's edirect.sh before executing it. The script records the exact G
 
 ## Build
 
-Run the script from this repository checkout. The default destination is /data/webmaster/blastdb; override it with BLASTDB_DIR.
+Set BLASTDB_DIR explicitly. Use a new staging directory for the first build rather than pointing the script at the live production database.
 
 ~~~bash
 GIST_REF=<reviewed-gist-commit-sha> \
@@ -48,7 +48,7 @@ Environment settings:
 
 | Setting | Default | Purpose |
 |---|---|---|
-| BLASTDB_DIR | /data/webmaster/blastdb | Directory in which core_nt and the alias are built |
+| BLASTDB_DIR | Required | Directory in which core_nt and the alias are built |
 | DB_VERSION | Current UTC YYYYMM | Local naming label; not an NCBI snapshot identifier |
 | DB_PREFIX | phydb<DB_VERSION>_physical | Exact nucleotide alias prefix to create |
 | GIST_REF | Gist remote default branch | Optional reviewed Gist commit/ref to check out |
