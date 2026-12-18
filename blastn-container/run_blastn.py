@@ -46,14 +46,46 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def emit(payload: dict[str, Any], results_file: str | None = None) -> None:
-    """Write machine-readable output to stdout and optionally to a file."""
-    serialized = json.dumps(payload, ensure_ascii=False)
+def emit(payload: dict[str, Any], results_file: str | None = None) -> bool:
+    """Write the standard job-result envelope to stdout and optionally a file."""
+    status = "success" if payload.get("status") == "success" else "error"
+    message = str(payload.get("message") or "")
+    excluded = {"status", "message", "error", "error_type", "outputs"}
+    data = {key: value for key, value in payload.items() if key not in excluded}
+    result = {
+        "schema_version": "1.0",
+        "tool": "blastn",
+        "status": status,
+        "message": message,
+        "outputs": {"results_file": results_file} if results_file else {},
+        "data": data,
+        "error": None if status == "success" else {
+            "type": str(payload.get("error_type") or "JobError"),
+            "message": message or str(payload.get("error") or "BLASTN job failed."),
+        },
+    }
+    serialized = json.dumps(result, ensure_ascii=False)
     if results_file:
-        destination = Path(results_file)
-        destination.parent.mkdir(parents=True, exist_ok=True)
-        destination.write_text(serialized + "\n", encoding="utf-8")
+        try:
+            destination = Path(results_file)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_text(serialized + "\n", encoding="utf-8")
+        except OSError as exc:
+            if status == "success":
+                message = f"Could not write result JSON to {results_file}: {exc}"
+                result = {
+                    "schema_version": "1.0",
+                    "tool": "blastn",
+                    "status": "error",
+                    "message": message,
+                    "outputs": {},
+                    "data": {},
+                    "error": {"type": "OSError", "message": message},
+                }
+                serialized = json.dumps(result, ensure_ascii=False)
+                status = "error"
     print(serialized)
+    return status == "success"
 
 
 def main() -> int:
@@ -231,13 +263,13 @@ def main() -> int:
 
     payload = {
         "status": "success",
+        "message": "BLASTN search completed.",
         "clade": args.clade,
         "database": database,
         "result_count": len(results),
         "results": results,
     }
-    emit(payload, args.results_file)
-    return 0
+    return 0 if emit(payload, args.results_file) else 1
 
 
 if __name__ == "__main__":

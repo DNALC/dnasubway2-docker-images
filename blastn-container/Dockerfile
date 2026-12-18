@@ -1,6 +1,13 @@
 # NCBI BLAST+ 2.17.0. The large project databases are mounted at runtime
 # from host storage (for example /mnt/data2), not copied into this image.
-FROM mambaorg/micromamba:2.3.2
+FROM mambaorg/micromamba:2.3.2-ubuntu22.04@sha256:0e87302b8b802b595c947f408e02c436c1d49aa582132ddaa4cd5e1c991a4871
+
+USER root
+RUN apt-get update \
+    && apt-get upgrade --yes \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+USER $MAMBA_USER
 
 LABEL org.opencontainers.image.title="blastn-job" \
       org.opencontainers.image.description="Run local BLASTN searches against project nucleotide databases" \
@@ -10,12 +17,12 @@ LABEL org.opencontainers.image.title="blastn-job" \
 RUN micromamba install --yes --name base \
       --channel conda-forge \
       --channel bioconda \
+      pip=26.3.1 \
       blast=2.17.0 \
       python=3.12 \
-    && micromamba clean --all --yes
-
-ENV BLASTDB=/data/blastdb/ \
-    PYTHONUNBUFFERED=1
+      "setuptools=84.2.1" \
+    && micromamba clean --all --yes \
+    && micromamba run --name base python -c "import setuptools; assert setuptools.__version__ == '84.2.1'"
 
 WORKDIR /app
 

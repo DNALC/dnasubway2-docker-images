@@ -85,33 +85,43 @@ docker run --rm \
 ## Output and status
 
 The wrapper writes exactly one JSON object to standard output. Diagnostic
-messages go to standard error. A successful response has this shape:
+messages go to standard error. The result uses the repository-wide contract:
+schema_version, tool, status, message, outputs, data, and error.
 
-```json
+A successful response has this shape:
+
+~~~json
 {
+  "schema_version": "1.0",
+  "tool": "blastn",
   "status": "success",
-  "clade": "default",
-  "database": "phydb202610_physical",
-  "result_count": 1,
-  "results": [
-    {
-      "accession": "...",
-      "details": "...",
-      "length": "...",
-      "bitscore": "...",
-      "evalue": "...",
-      "mismatches": "...",
-      "sequence": "..."
-    }
-  ]
+  "message": "",
+  "outputs": {"results_file": "/output/results.json"},
+  "data": {
+    "clade": "default",
+    "database": "phydb202610_physical",
+    "result_count": 1,
+    "results": [
+      {
+        "accession": "...",
+        "details": "...",
+        "length": "...",
+        "bitscore": "...",
+        "evalue": "...",
+        "mismatches": "...",
+        "sequence": "..."
+      }
+    ]
+  },
+  "error": null
 }
-```
+~~~
 
-A successful search with no matches returns `status: success` and an empty
-`results` array. Invalid input, a missing/incomplete selected database, a BLASTN
-error, or malformed tabular output returns `status: error`, an explanatory
-`message`, and a nonzero container exit code.
-
+A successful search with no matches returns status success and an empty
+data.results array. Invalid input, a missing/incomplete database, a BLASTN
+error, or malformed tabular output returns status error, an empty or partial
+outputs object, and an error object containing type and message. The process
+exits nonzero on failure. The optional results file contains the same envelope.
 ## BLAST options
 
 The wrapper uses the settings:

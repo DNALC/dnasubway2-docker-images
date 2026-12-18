@@ -28,7 +28,10 @@ docker run --rm \
   --temp-dir /work-tmp
 ```
 
-`--outgroup` accepts either the complete FASTA header (without `>`) or its first whitespace-delimited identifier. If no match is found, the wrapper preserves the supplied pseudocode's fallback to the first sequence and sets `outgroup_fallback_to_first_taxon` to `true` in the JSON result. It is best to check that field.
+`--outgroup` accepts either the complete FASTA header (without `>`) or its first
+whitespace-delimited identifier. An unmatched outgroup is an input error: the
+wrapper exits nonzero and returns a JSON error result rather than silently
+rooting the tree on the first sequence.
 
 ## Outputs
 
@@ -37,7 +40,10 @@ For `--sample-name horsefly`:
 - `/output/horsefly.nwk` — Newick tree with original FASTA headers restored.
 - `/output/horsefly.json` — status, Newick text, output paths, alignment dimensions, and outgroup metadata.
 
-The wrapper also prints a one-line JSON result to standard output. It exits with code `0` on success and nonzero on failure.
+The wrapper also prints a one-line JSON result envelope to standard output and
+writes the same envelope to the `.json` output. The envelope contains
+`schema_version`, `tool`, `status`, `message`, `outputs`, `data`, and `error`.
+It exits with code `0` on success and nonzero on failure.
 
 ## What the wrapper does
 
