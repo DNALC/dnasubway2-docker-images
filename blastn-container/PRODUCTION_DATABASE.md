@@ -29,7 +29,7 @@ Set BLASTDB_DIR explicitly. Use a new staging directory for the first build rath
 
 ~~~bash
 GIST_REF=<reviewed-gist-commit-sha> \
-BLASTDB_DIR=/data/webmaster/blastdb-staging \
+BLASTDB_DIR=/path/to/blastdb-staging \
 DB_VERSION="$(date -u +%Y%m)" \
 KEEP_ARCHIVES=1 \
 bash blastn-container/scripts/build-production-database.sh
@@ -78,8 +78,6 @@ The script's default prefix in December 2026 is phydb202612_physical, which **do
 
 Before deployment, coordinate the alias name with SPECIES_MAP in blastn-container/run_blastn.py. Either update the container mapping in a code change and publish the corresponding image, or deliberately set DB_PREFIX to the exact prefix expected by the deployed image. Do not change the live database or wrapper mapping independently.
 
-The small BLAST database fixture in DNALC/dnasubway-acceptance validates container behavior and the JSON result contract; it is not this production core_nt-based database and does not validate production membership or deployment completeness.
-
 ## Deployment and verification
 
 Deploy the alias file, its versioned identifier list and provenance, and all required core_nt database volumes and metadata together. Do not deploy the alias file in isolation.
@@ -87,7 +85,7 @@ Deploy the alias file, its versioned identifier list and provenance, and all req
 From the database/container environment, verify the exact configured prefix:
 
 ~~~bash
-export BLASTDB=/data/webmaster/blastdb
+export BLASTDB=/path/to/blastdb
 blastdbcmd -db '<configured-database-prefix>' -info
 ~~~
 
@@ -95,4 +93,4 @@ Then run the published BLASTN container against the deployed alias with a known 
 
 ## Historical build caveat
 
-The acceptance repository records a small local BLAST fixture and its search result. Unless a production build's Gist commit, generated accession list, NCBI archive files/checksums, and BLAST+ version were preserved at the time, the exact historical production database cannot be reconstructed from this procedure alone.
+Unless a historical production build's Gist commit, generated accession list, NCBI archive files/checksums, and BLAST+ version were preserved at the time, the exact historical database cannot be reconstructed from this procedure alone.
