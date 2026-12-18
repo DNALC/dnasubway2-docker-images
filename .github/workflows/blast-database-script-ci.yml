@@ -1,0 +1,34 @@
+name: BLAST Database Script CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "blastn-container/scripts/**"
+      - "blastn-container/PRODUCTION_DATABASE.md"
+      - ".github/workflows/blast-database-script-ci.yml"
+  push:
+    branches: ["**"]
+    paths:
+      - "blastn-container/scripts/**"
+      - "blastn-container/PRODUCTION_DATABASE.md"
+      - ".github/workflows/blast-database-script-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-build-script:
+    name: Validate production BLAST build script
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Check Bash syntax
+        run: bash -n blastn-container/scripts/build-production-database.sh
+
+      - name: Run ShellCheck
+        run: shellcheck --severity=warning blastn-container/scripts/build-production-database.sh
