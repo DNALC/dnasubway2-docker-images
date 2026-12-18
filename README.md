@@ -11,15 +11,13 @@ result.
 |---|---|---:|---|
 | BLASTN | NCBI nucleotide sequence search | 2.17.0 | [blastn-container](blastn-container/README.md) |
 | fastp | FASTQ filtering and reports | 1.4.0 | [fastp-container](fastp-container/README.md) |
-| Medaka CPU/GPU | Nanopore consensus polishing | 2.3.0 | [medaka-container](medaka-container/README.md) |
+| Medaka CPU / Medaka GPU (experimental) | Nanopore consensus polishing | 2.3.0 | [medaka-container](medaka-container/README.md) |
 | MUSCLE | Multiple sequence alignment (MUSCLE 3 CLI) | 3.8.1551 | [muscle-container](muscle-container/README.md) |
 | PHYLIP ML | Maximum-likelihood DNA tree (DNAML) | 3.697 | [phylip-ml-container](phylip-ml-container/README.md) |
 | PHYLIP NJ | Bootstrap Neighbor-Joining tree | 3.697 | [phylip-nj-container](phylip-nj-container/README.md) |
 | Porechop | Nanopore adapter trimming | 0.2.4 | [porechop-container](porechop-container/README.md) |
 
-Medaka has separate CPU and NVIDIA GPU image variants. The fastp image is
-intentionally retained as the selected fastp-based workflow; it is not silently
-substituted with fastplong.
+Medaka has separate CPU and NVIDIA GPU image variants. **The NVIDIA GPU image is experimental:** it builds and passes the standard container checks, but has not yet passed end-to-end inference validation on an actual NVIDIA GPU. Use the CPU image for production until that validation is complete. The fastp image is intentionally retained as the selected fastp-based workflow; it is not silently substituted with fastplong.
 
 ## Build images
 
