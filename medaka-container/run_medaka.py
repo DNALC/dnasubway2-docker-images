@@ -360,12 +360,12 @@ def run_job(args: argparse.Namespace) -> dict[str, object]:
         draft_bam = medaka_output_dir / "calls_to_draft.bam"
         if draft_bam.is_file():
             run_command(
-                ["samtools", "index", "-f", str(draft_bam)],
+                ["samtools", "index", str(draft_bam)],
                 "index draft alignments",
             )
 
         run_command(
-            ["samtools", "faidx", "-f", str(consensus_fasta_path)],
+            ["samtools", "faidx", str(consensus_fasta_path)],
             "index consensus FASTA",
         )
 
@@ -377,7 +377,7 @@ def run_job(args: argparse.Namespace) -> dict[str, object]:
         )
         if consensus_bam.is_file():
             run_command(
-                ["samtools", "index", "-f", str(consensus_bam)],
+                ["samtools", "index", str(consensus_bam)],
                 "index consensus alignments",
             )
 
