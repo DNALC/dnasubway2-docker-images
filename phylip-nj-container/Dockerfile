@@ -1,4 +1,4 @@
-FROM mambaorg/micromamba:2.3.2-ubuntu22.04@sha256:0e87302b8b802b595c947f408e02c436c1d49aa582132ddaa4cd5e1c991a4871
+FROM mambaorg/micromamba:2.10.0-ubuntu22.04@sha256:4292706e8f440aace45678ac27d99448576b2798dec1746fbeb3285213509376
 
 USER root
 RUN apt-get update \
