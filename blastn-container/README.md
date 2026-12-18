@@ -12,6 +12,13 @@ filesystem) and do not consume Docker image storage on the root filesystem.
 
 BLAST+ is pinned to version **2.17.0**.
 
+## Production database provisioning
+
+The image does not contain the large production BLAST databases; they are built and maintained on host storage and mounted read-only at runtime. See [Production BLAST database provisioning and provenance](PRODUCTION_DATABASE.md) for the Blue Line `core_nt` subset build procedure, verification, build manifest, and reproducibility limitations.
+
+The current `default` database prefix is configured in `run_blastn.py`. Keep the generated alias name synchronized with that mapping when rolling the database forward; the monthly alias label is not discovered automatically.
+
+
 ## Host directory layout
 
 For example:
