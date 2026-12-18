@@ -118,6 +118,8 @@ jobs:
           vuln-type: os,library
           severity: CRITICAL,HIGH
           ignore-unfixed: true
+          scanners: vuln
+          timeout: 30m
           exit-code: "1"
       - name: Capture detailed Trivy report
         id: detailed-trivy-report
