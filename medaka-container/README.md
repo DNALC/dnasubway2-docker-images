@@ -8,7 +8,7 @@ This container runs **Medaka 2.3.0** and supports two workflows:
 Two image variants are provided:
 
 - `Dockerfile`: CPU-only PyTorch. Use this on ordinary workstations or hosts without an NVIDIA GPU.
-- `Dockerfile.gpu`: NVIDIA CUDA 12.8 + CUDA-enabled PyTorch 2.9.1. Use this when the Docker host has a compatible NVIDIA GPU and NVIDIA Container Toolkit installed.
+- `Dockerfile.gpu`: **Experimental.** NVIDIA CUDA 12.8 + CUDA-enabled PyTorch 2.9.1. It is available for evaluation on compatible NVIDIA hosts, but has not yet passed end-to-end inference validation on physical NVIDIA hardware. **Use the CPU image for production workloads until GPU validation is complete.**
 
 Medaka 2.3.0 uses PyTorch 2.9.x. The images install the official Medaka PyPI package and provide the external command-line tools (`samtools`, `minimap2`, `tabix`/`bgzip`, and `bcftools`) required by Medaka. Medaka's documentation specifically describes the CPU-only PyTorch installation option and CUDA support. See [Medaka installation and GPU notes](https://github.com/nanoporetech/medaka#installation).
 
@@ -18,7 +18,7 @@ Medaka 2.3.0 uses PyTorch 2.9.x. The images install the official Medaka PyPI pac
 docker build -t medaka-job .
 ```
 
-## Build the NVIDIA GPU image
+## Build the NVIDIA GPU image (experimental)
 
 ```bash
 docker build -f Dockerfile.gpu -t medaka-job-gpu .
