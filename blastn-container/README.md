@@ -2,8 +2,8 @@
 
 This image runs NCBI BLASTN against project nucleotide databases mounted from
 host storage at `/data/blastdb`. The database is deliberately **not copied into
-the image**, so large database files remain on `/data/webmaster/blastdb` (or another host
-filesystem) and do not consume Docker image storage on the root filesystem.
+the image**, so large database files remain on host-managed storage and do not
+consume Docker image storage on the root filesystem.
 
 | `--clade` | BLAST database prefix |
 |---|---|
