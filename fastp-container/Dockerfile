@@ -1,5 +1,5 @@
 # Build the requested upstream fastp release from its tagged source.
-FROM debian:trixie-slim@sha256:62bd423aeee912639ca8ee681c2b762cb3e25137e0a92b20be455898a9f034ad AS fastp-build
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS fastp-build
 
 ARG FASTP_VERSION=v1.4.0
 
@@ -23,7 +23,7 @@ RUN git clone --depth 1 --branch "${FASTP_VERSION}" \
 
 # Keep the runtime image smaller by leaving compilers and development headers
 # in the build stage.
-FROM debian:trixie-slim@sha256:62bd423aeee912639ca8ee681c2b762cb3e25137e0a92b20be455898a9f034ad
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 RUN apt-get update \
     && apt-get upgrade --yes \
