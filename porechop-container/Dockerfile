@@ -1,6 +1,6 @@
 # Debian's packaged Porechop includes the compiled components and avoids
 # rebuilding this legacy project from source during every image build.
-FROM debian:trixie-slim@sha256:62bd423aeee912639ca8ee681c2b762cb3e25137e0a92b20be455898a9f034ad
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 ARG PORECHOP_DEB_VERSION=0.2.4+dfsg-6
 ARG ANSI2HTML_VERSION=1.9.5
